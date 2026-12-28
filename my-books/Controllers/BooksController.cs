@@ -23,10 +23,17 @@ namespace my_books.Controllers
 
         [Authorize(Roles = UserRoles.Author)]
         [HttpGet("get-all-books")]
-        public IActionResult GetAllBooks()
+        public IActionResult GetAllBooks(string sortBy, string searchString, int? pageNumber)
         {
-            var allBooks = _booksService.GetAllBooks();
-            return Ok(allBooks);
+            try
+            {
+                var allBooks = _booksService.GetAllBooks(sortBy, searchString, pageNumber);
+                return Ok(allBooks);
+            }
+            catch (Exception)
+            {
+                return BadRequest("Sorry, we could not load the books");
+            }
         }
 
         [Authorize(Roles = UserRoles.Admin)]

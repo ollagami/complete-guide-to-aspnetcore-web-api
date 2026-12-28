@@ -1,4 +1,5 @@
 ﻿using my_books.Data.Models;
+using my_books.Data.Paging;
 using my_books.Data.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -45,7 +46,41 @@ namespace my_books.Data.Services
             }
         }
     
-        public List<Book> GetAllBooks() => _context.Books.ToList();
+        public List<Book> GetAllBooks(string sortBy, string searchString, int? pageNumber)
+        {
+            IQueryable<Book> allBooks = _context.Books;
+
+            // Filtering
+            if (!string.IsNullOrEmpty(searchString))
+            {
+                var search = searchString.ToLower();
+                allBooks = allBooks.Where(n => n.Title.ToLower().Contains(search) || n.Genre.ToLower().Contains(search));
+            }
+
+            // Sorting
+            switch (sortBy)
+            {
+                case "title_desc":
+                    allBooks = allBooks.OrderByDescending(n => n.Title).ThenBy(n => n.Id);
+                    break;
+                case "rate":
+                    allBooks = allBooks.OrderBy(n => n.Rate).ThenBy(n => n.Id);
+                    break;
+                case "rate_desc":
+                    allBooks = allBooks.OrderByDescending(n => n.Rate).ThenBy(n => n.Id);
+                    break;
+                default:
+                    allBooks = allBooks.OrderBy(n => n.Title).ThenBy(n => n.Id);
+                    break;
+            }
+
+            // Paging
+            int pageSize = 5;
+            int pageIndex = pageNumber.HasValue && pageNumber.Value > 0 ? pageNumber.Value : 1;
+
+            return PaginatedList<Book>.Create(allBooks, pageIndex, pageSize);
+        }
+
         public BookWithAuthorsVM GetBookById(int bookId) 
         {
             var _bookWithAuthors = _context.Books.Where(n => n.Id == bookId).Select(book => new BookWithAuthorsVM()
